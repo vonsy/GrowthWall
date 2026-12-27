@@ -1,2 +1,49 @@
-# GrowthWall
-Every inch, every milestone, right on your big screen.
+# GrowthWall 成长墙 (Android TV)
+
+> Every inch, every milestone, right on your big screen.
+
+一款专为 **Android TV 65"–100" 客厅大屏**打造的儿童及家庭成员生长曲线记录与可视化应用。纯本地离线运行，**零 GMS / Google Play 服务依赖**，兼容 **Android 9.0 (API 28) 及更新系统**。
+
+## 核心功能
+
+1. **基础档案管理（Profiles，一次性录入）**
+   - 支持多名儿童及家庭成员档案切换、编辑与删除。
+   - 录入姓名/昵称、性别、出生日期、出生身长/体重及父母身高。
+   - 自动计算儿科**遗传靶身高（中亲身高及 ±5 cm 浮动区间）**并在身高曲线上绘制参考线。
+   - 内置「载入示例家庭数据」一键体验功能，安装即可直观预览完整生长曲线。
+
+2. **测量记录管理（Measurements，持续追加）**
+   - 持续追加身高/身长（cm）、体重（kg）、头围（cm）及成长里程碑备注。
+   - 电视遥控器方向键步进器（`TvDateStepper` / `TvDoubleStepper`）+ 自动预填上次数值，无需繁琐输入法即可快速记录。
+   - 自动计算精确月龄、BMI、百分位（P 值）、标准差（Z-Score）及年化生长速率（cm/年、kg/年）。
+
+3. **内置只读参考标准库（Reference Curves，WHO + 中国卫健委）**
+   - **中国国家卫健委标准**：内置 **WS/T 423-2022**《7岁以下儿童生长标准》（0–7岁身高/体重/BMI/头围）与 **WS/T 612-2018**《7岁～18岁儿童青少年身高发育等级评价》（7–18岁身高）。
+   - **世界卫生组织标准**：内置 **WHO 2006**（0–5岁 LMS）与 **WHO 2007**（5–19岁 LMS）权威参考数据。
+   - 支持主屏一键切换标准、双标准实时对照卡片、百分位（P3–P97）与标准差（±3SD）双视图切换，以及内置标准数值只读查阅表。
+
+4. **大屏适配与交互**
+   - 针对 65"–100" 1080p / 4K 电视自适应缩放，提供 3 档视距补偿（65–75寸标准 / 85–100寸巨幕 / 超清晰大字）及深邃护眼 / 明亮客厅双主题。
+   - 全程支持电视遥控器 D-Pad 导航（高对比焦点框与微缩放反馈），兼容主流 Android TV 与国内 AOSP 电视盒子（小米、海信、TCL、索尼、当贝等）。
+
+## 安装 APK
+
+预编译好的可直接安装的 APK 位于：
+
+- `release/GrowthWall-v1.0.0-tv.apk`
+
+可通过 U 盘拷入电视安装，或使用 ADB 安装：
+
+```bash
+adb install -r release/GrowthWall-v1.0.0-tv.apk
+```
+
+## 本地编译与测试
+
+```bash
+# 运行单元测试（校验 WHO / 卫健委标准数据与 LMS/SD 算法）
+gradle testDebugUnitTest
+
+# 编译 Release APK
+gradle assembleRelease
+```
