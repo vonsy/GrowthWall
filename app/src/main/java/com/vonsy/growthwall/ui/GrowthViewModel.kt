@@ -17,6 +17,7 @@ import com.vonsy.growthwall.data.model.ReferenceSeries
 import com.vonsy.growthwall.data.model.TargetHeightRange
 import com.vonsy.growthwall.data.repository.GrowthRepository
 import com.vonsy.growthwall.domain.GrowthCalculator
+import com.vonsy.growthwall.ui.theme.M3ThemeStyle
 import com.vonsy.growthwall.ui.theme.TvSizeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +64,7 @@ data class GrowthUiState(
     val focusedMeasurementId: Long? = null,
     val navSection: MainNavSection = MainNavSection.CHART,
     val activeDialog: ActiveDialog = ActiveDialog.None,
-    val isDarkTheme: Boolean = true,
+    val themeStyle: M3ThemeStyle = M3ThemeStyle.OCEAN_DARK,
     val tvSizeMode: TvSizeMode = TvSizeMode.STANDARD_65_75,
     val toastMessage: String? = null
 )
@@ -88,7 +89,12 @@ class GrowthViewModel(
     private val _focusedMeasurementId = MutableStateFlow<Long?>(null)
     private val _navSection = MutableStateFlow(MainNavSection.CHART)
     private val _activeDialog = MutableStateFlow<ActiveDialog>(ActiveDialog.None)
-    private val _isDarkTheme = MutableStateFlow(prefs.getBoolean("is_dark", true))
+    private val _themeStyle = MutableStateFlow(
+        M3ThemeStyle.fromCode(
+            code = prefs.getString("theme_style", null),
+            legacyIsDark = prefs.getBoolean("is_dark", true)
+        )
+    )
     private val _tvSizeMode = MutableStateFlow(TvSizeMode.fromCode(prefs.getString("tv_size", null)))
     private val _toastMessage = MutableStateFlow<String?>(null)
 
@@ -115,7 +121,7 @@ class GrowthViewModel(
     private data class ShellPrefs(
         val nav: MainNavSection,
         val dialog: ActiveDialog,
-        val isDark: Boolean,
+        val themeStyle: M3ThemeStyle,
         val sizeMode: TvSizeMode,
         val toast: String?
     )
@@ -133,11 +139,11 @@ class GrowthViewModel(
     private val shellFlow = combine(
         _navSection,
         _activeDialog,
-        _isDarkTheme,
+        _themeStyle,
         _tvSizeMode,
         _toastMessage
-    ) { nav, dialog, isDark, sizeMode, toast ->
-        ShellPrefs(nav, dialog, isDark, sizeMode, toast)
+    ) { nav, dialog, themeStyle, sizeMode, toast ->
+        ShellPrefs(nav, dialog, themeStyle, sizeMode, toast)
     }
 
     val uiState: StateFlow<GrowthUiState> = combine(
@@ -193,7 +199,7 @@ class GrowthViewModel(
             focusedMeasurementId = focusedItem?.id,
             navSection = shell.nav,
             activeDialog = shell.dialog,
-            isDarkTheme = shell.isDark,
+            themeStyle = shell.themeStyle,
             tvSizeMode = shell.sizeMode,
             toastMessage = shell.toast
         )
@@ -244,10 +250,17 @@ class GrowthViewModel(
         _focusedMeasurementId.value = metricPoints[nextIdx].id
     }
 
-    fun toggleTheme() {
-        val next = !_isDarkTheme.value
-        _isDarkTheme.value = next
-        prefs.edit().putBoolean("is_dark", next).apply()
+    fun selectThemeStyle(style: M3ThemeStyle) {
+        _themeStyle.value = style
+        prefs.edit()
+            .putString("theme_style", style.code)
+            .putBoolean("is_dark", style.isDark)
+            .apply()
+        showToast("已切换并保存主题：${style.labelZh} (${style.subtitleZh})")
+    }
+
+    fun cycleThemeStyle() {
+        selectThemeStyle(_themeStyle.value.next())
     }
 
     fun setTvSizeMode(mode: TvSizeMode) {

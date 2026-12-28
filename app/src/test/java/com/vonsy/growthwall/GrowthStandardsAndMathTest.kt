@@ -101,4 +101,29 @@ class GrowthStandardsAndMathTest {
         val girlTarget = GrowthCalculator.calculateTargetHeight(Gender.FEMALE, 178.0, 165.0)!!
         assertEquals(165.0, girlTarget.targetCm, 0.05)
     }
+
+    @Test
+    fun m3ThemeStylePersistenceAndCycleWorkCorrectly() {
+        val styles = com.vonsy.growthwall.ui.theme.M3ThemeStyle.entries
+        assertEquals(6, styles.size)
+        for (style in styles) {
+            assertEquals(style, com.vonsy.growthwall.ui.theme.M3ThemeStyle.fromCode(style.code))
+            val scheme = style.toColorScheme()
+            val palette = com.vonsy.growthwall.ui.theme.buildGrowthPalette(style, scheme)
+            assertEquals(style.isDark, palette.isDark)
+        }
+        // Legacy migration when theme_style preference is absent
+        assertEquals(
+            com.vonsy.growthwall.ui.theme.M3ThemeStyle.OCEAN_DARK,
+            com.vonsy.growthwall.ui.theme.M3ThemeStyle.fromCode(null, legacyIsDark = true)
+        )
+        assertEquals(
+            com.vonsy.growthwall.ui.theme.M3ThemeStyle.OCEAN_LIGHT,
+            com.vonsy.growthwall.ui.theme.M3ThemeStyle.fromCode(null, legacyIsDark = false)
+        )
+        // Cycling wraps cleanly around all 6 themes
+        var cur = styles.first()
+        repeat(styles.size) { cur = cur.next() }
+        assertEquals(styles.first(), cur)
+    }
 }

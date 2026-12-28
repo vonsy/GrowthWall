@@ -22,17 +22,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vonsy.growthwall.BuildConfig
@@ -40,12 +37,14 @@ import com.vonsy.growthwall.data.db.ProfileEntity
 import com.vonsy.growthwall.domain.GrowthCalculator
 import com.vonsy.growthwall.ui.ActiveDialog
 import com.vonsy.growthwall.ui.GrowthUiState
+import com.vonsy.growthwall.ui.components.M3ThemeSwatchCard
 import com.vonsy.growthwall.ui.components.MemberAvatar
 import com.vonsy.growthwall.ui.components.TvActionButton
 import com.vonsy.growthwall.ui.components.TvChip
 import com.vonsy.growthwall.ui.theme.AvatarColors
 import com.vonsy.growthwall.ui.theme.LocalGrowthPalette
 import com.vonsy.growthwall.ui.theme.LocalTvScale
+import com.vonsy.growthwall.ui.theme.M3ThemeStyle
 import com.vonsy.growthwall.ui.theme.TvSizeMode
 
 @Composable
@@ -53,7 +52,7 @@ fun ProfilesSettingsScreen(
     state: GrowthUiState,
     onSelectProfile: (Long) -> Unit,
     onOpenDialog: (ActiveDialog) -> Unit,
-    onToggleTheme: () -> Unit,
+    onSelectThemeStyle: (M3ThemeStyle) -> Unit,
     onSelectTvSizeMode: (TvSizeMode) -> Unit,
     onLoadDemo: () -> Unit,
     onExportBackup: () -> Unit
@@ -65,10 +64,10 @@ fun ProfilesSettingsScreen(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(tvScale.dp(14f))
     ) {
-        // Left Column (62%): Family Member Profiles
+        // Left Column (58%): Family Member Profiles
         Column(
             modifier = Modifier
-                .weight(0.62f)
+                .weight(0.58f)
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(tvScale.dp(10f))
         ) {
@@ -102,7 +101,7 @@ fun ProfilesSettingsScreen(
                         icon = Icons.Rounded.Add,
                         onClick = { onOpenDialog(ActiveDialog.CreateProfile) },
                         primary = true,
-                        accentColor = palette.accentBlue
+                        accentColor = palette.primary
                     )
                 }
             }
@@ -124,33 +123,44 @@ fun ProfilesSettingsScreen(
             }
         }
 
-        // Right Column (38%): 65"-100" TV Display & Offline Data Settings
+        // Right Column (42%): Material Design 3 Theme Styles + 65"-100" TV Display & Offline Backup
         Column(
             modifier = Modifier
-                .weight(0.38f)
+                .weight(0.42f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(tvScale.dp(10f))
         ) {
-            InfoCard(title = "65\"–100\" 电视大屏显示适配") {
+            InfoCard(title = "Material Design 3 主题风格（自动记住上次选择）") {
                 Text(
-                    text = "客厅观影主题",
-                    color = palette.textSecondary,
+                    text = "当前风格：${state.themeStyle.labelZh} · ${state.themeStyle.subtitleZh}",
+                    color = palette.primary,
                     fontSize = tvScale.sp(11.5f),
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 )
-                TvActionButton(
-                    text = if (state.isDarkTheme) "当前：深邃护眼模式（切换明亮客厅）" else "当前：明亮客厅模式（切换深邃护眼）",
-                    icon = if (state.isDarkTheme) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
-                    onClick = onToggleTheme,
-                    selected = true,
-                    accentColor = palette.accentBlue,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Spacer(Modifier.height(tvScale.dp(2f)))
+                val styleRows = M3ThemeStyle.entries.chunked(2)
+                Column(verticalArrangement = Arrangement.spacedBy(tvScale.dp(6f))) {
+                    styleRows.forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(tvScale.dp(6f))
+                        ) {
+                            rowItems.forEach { style ->
+                                M3ThemeSwatchCard(
+                                    style = style,
+                                    selected = state.themeStyle == style,
+                                    onClick = { onSelectThemeStyle(style) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
 
-                Spacer(Modifier.height(tvScale.dp(4f)))
+                Spacer(Modifier.height(tvScale.dp(6f)))
                 Text(
-                    text = "大屏视距缩放补偿",
+                    text = "65\"–100\" 大屏视距缩放补偿",
                     color = palette.textSecondary,
                     fontSize = tvScale.sp(11.5f),
                     fontWeight = FontWeight.Medium
@@ -164,7 +174,7 @@ fun ProfilesSettingsScreen(
                             label = mode.labelZh,
                             selected = state.tvSizeMode == mode,
                             onClick = { onSelectTvSizeMode(mode) },
-                            accentColor = palette.accentEmerald,
+                            accentColor = palette.primary,
                             modifier = Modifier.weight(1f)
                         )
                     }

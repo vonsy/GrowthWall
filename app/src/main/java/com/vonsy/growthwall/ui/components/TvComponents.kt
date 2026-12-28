@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -132,24 +133,28 @@ fun TvActionButton(
     selected: Boolean = false,
     primary: Boolean = false,
     danger: Boolean = false,
-    accentColor: Color = LocalGrowthPalette.current.focusRing,
+    accentColor: Color = LocalGrowthPalette.current.primary,
     enabled: Boolean = true
 ) {
     val palette = LocalGrowthPalette.current
     val scale = LocalTvScale.current
-    val resolvedAccent = when {
-        danger -> palette.danger
-        else -> accentColor
-    }
+    val resolvedAccent = if (danger) palette.danger else accentColor
+
+    // M3 Filled Primary / Filled Tonal / Outlined Pill Button mapping
     val container = when {
-        primary -> resolvedAccent.copy(alpha = 0.24f)
-        danger -> palette.danger.copy(alpha = 0.16f)
+        danger -> palette.dangerContainer.copy(alpha = 0.72f)
+        primary -> palette.primaryContainer
+        selected -> palette.secondaryContainer
         else -> palette.surfaceElevated
     }
     val focusedContainer = when {
-        primary -> resolvedAccent.copy(alpha = 0.38f)
-        danger -> palette.danger.copy(alpha = 0.32f)
+        danger -> palette.danger
+        primary -> palette.primary
         else -> palette.surfaceFocused
+    }
+    val selectedContainer = when {
+        danger -> palette.dangerContainer
+        else -> palette.secondaryContainer
     }
 
     TvFocusableSurface(
@@ -159,11 +164,20 @@ fun TvActionButton(
         accentColor = resolvedAccent,
         containerColor = container,
         focusedContainerColor = focusedContainer,
-        selectedContainerColor = resolvedAccent.copy(alpha = 0.24f),
-        shape = RoundedCornerShape(scale.dp(10f)),
-        contentPadding = PaddingValues(horizontal = scale.dp(14f), vertical = scale.dp(8f)),
+        selectedContainerColor = selectedContainer,
+        shape = CircleShape, // M3 full pill button shape
+        contentPadding = PaddingValues(horizontal = scale.dp(15f), vertical = scale.dp(8f)),
         enabled = enabled
     ) { isFocused ->
+        val contentColor = when {
+            !enabled -> palette.textMuted
+            isFocused && (primary || danger) -> palette.onPrimary
+            isFocused -> palette.textPrimary
+            danger -> palette.danger
+            primary -> palette.onPrimaryContainer
+            selected -> palette.onSecondaryContainer
+            else -> palette.textSecondary
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -172,24 +186,14 @@ fun TvActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = when {
-                        isFocused || primary || selected -> resolvedAccent
-                        danger -> palette.danger
-                        else -> palette.textSecondary
-                    },
+                    tint = contentColor,
                     modifier = Modifier.size(scale.dp(16f))
                 )
                 Spacer(Modifier.width(scale.dp(6f)))
             }
             Text(
                 text = text,
-                color = when {
-                    !enabled -> palette.textMuted
-                    isFocused -> palette.textPrimary
-                    danger -> palette.danger
-                    selected || primary -> palette.textPrimary
-                    else -> palette.textSecondary
-                },
+                color = contentColor,
                 fontSize = scale.sp(12.5f),
                 fontWeight = if (isFocused || selected || primary) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
@@ -205,7 +209,44 @@ fun TvChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accentColor: Color = LocalGrowthPalette.current.focusRing
+    accentColor: Color = LocalGrowthPalette.current.primary
+) {
+    val palette = LocalGrowthPalette.current
+    val scale = LocalTvScale.current
+
+    // M3 Filter Chip: 10dp rounded rect with tonal secondaryContainer fill when selected
+    TvFocusableSurface(
+        onClick = onClick,
+        modifier = modifier,
+        selected = selected,
+        accentColor = accentColor,
+        containerColor = palette.surfaceElevated.copy(alpha = 0.85f),
+        focusedContainerColor = palette.surfaceFocused,
+        selectedContainerColor = palette.primaryContainer,
+        shape = RoundedCornerShape(scale.dp(10f)),
+        contentPadding = PaddingValues(horizontal = scale.dp(12f), vertical = scale.dp(6.5f))
+    ) { isFocused ->
+        Text(
+            text = label,
+            color = when {
+                isFocused -> palette.textPrimary
+                selected -> palette.onPrimaryContainer
+                else -> palette.textSecondary
+            },
+            fontSize = scale.sp(11.5f),
+            fontWeight = if (selected || isFocused) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun M3ThemeSwatchCard(
+    style: com.vonsy.growthwall.ui.theme.M3ThemeStyle,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val palette = LocalGrowthPalette.current
     val scale = LocalTvScale.current
@@ -214,24 +255,64 @@ fun TvChip(
         onClick = onClick,
         modifier = modifier,
         selected = selected,
-        accentColor = accentColor,
-        containerColor = palette.surfaceElevated,
+        accentColor = palette.primary,
+        containerColor = palette.surfaceElevated.copy(alpha = 0.72f),
         focusedContainerColor = palette.surfaceFocused,
-        selectedContainerColor = accentColor.copy(alpha = 0.22f),
-        shape = RoundedCornerShape(scale.dp(8f)),
-        contentPadding = PaddingValues(horizontal = scale.dp(11f), vertical = scale.dp(6f))
+        selectedContainerColor = palette.primaryContainer.copy(alpha = 0.65f),
+        shape = RoundedCornerShape(scale.dp(12f)),
+        contentPadding = PaddingValues(horizontal = scale.dp(10f), vertical = scale.dp(8f))
     ) { isFocused ->
-        Text(
-            text = label,
-            color = when {
-                isFocused -> palette.textPrimary
-                selected -> accentColor
-                else -> palette.textSecondary
-            },
-            fontSize = scale.sp(11.5f),
-            fontWeight = if (selected || isFocused) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(8f))
+        ) {
+            // M3 mini color-role preview medallion (surface + primary + container + tertiary)
+            Box(
+                modifier = Modifier
+                    .size(scale.dp(28f))
+                    .clip(CircleShape)
+                    .background(style.previewBg)
+                    .border(1.5.dp, style.previewPrimary, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(scale.dp(7f))
+                            .clip(CircleShape)
+                            .background(style.previewPrimary)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(scale.dp(7f))
+                            .clip(CircleShape)
+                            .background(style.previewTertiary)
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (selected) "${style.labelZh} ✓" else style.labelZh,
+                    color = when {
+                        isFocused -> palette.textPrimary
+                        selected -> palette.onPrimaryContainer
+                        else -> palette.textPrimary
+                    },
+                    fontSize = scale.sp(11.5f),
+                    fontWeight = if (selected || isFocused) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = style.subtitleZh,
+                    color = if (selected && !isFocused) palette.onPrimaryContainer.copy(alpha = 0.8f) else palette.textMuted,
+                    fontSize = scale.sp(9.5f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 
@@ -276,6 +357,7 @@ fun TvDoubleStepper(
     decimals: Int,
     defaultValueWhenNull: Double,
     onValueChange: (Double?) -> Unit,
+    microStep: Double? = null,
     allowClear: Boolean = false,
     accentColor: Color = LocalGrowthPalette.current.focusRing
 ) {
@@ -297,58 +379,34 @@ fun TvDoubleStepper(
 
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(scale.dp(10f)))
+            .clip(RoundedCornerShape(scale.dp(12f)))
             .background(palette.surfaceElevated)
-            .border(1.dp, palette.border, RoundedCornerShape(scale.dp(10f)))
+            .border(1.dp, palette.border, RoundedCornerShape(scale.dp(12f)))
             .padding(horizontal = scale.dp(12f), vertical = scale.dp(8f)),
         verticalArrangement = Arrangement.spacedBy(scale.dp(6f))
     ) {
         Row(
+            modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = label,
-                color = palette.textSecondary,
-                fontSize = scale.sp(11.5f),
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(Modifier.width(scale.dp(10f)))
-            Text(
-                text = formatted,
-                color = if (value != null) accentColor else palette.textMuted,
-                fontSize = scale.sp(15f),
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(scale.dp(6f)),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TvChip(
-                label = "-${formatStep(coarseStep)}",
-                selected = false,
-                onClick = { adjust(-coarseStep) },
-                accentColor = accentColor
-            )
-            TvChip(
-                label = "-${formatStep(fineStep)}",
-                selected = false,
-                onClick = { adjust(-fineStep) },
-                accentColor = accentColor
-            )
-            TvChip(
-                label = "+${formatStep(fineStep)}",
-                selected = false,
-                onClick = { adjust(fineStep) },
-                accentColor = accentColor
-            )
-            TvChip(
-                label = "+${formatStep(coarseStep)}",
-                selected = false,
-                onClick = { adjust(coarseStep) },
-                accentColor = accentColor
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(scale.dp(8f))
+            ) {
+                Text(
+                    text = label,
+                    color = palette.textSecondary,
+                    fontSize = scale.sp(11.5f),
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = formatted,
+                    color = if (value != null) accentColor else palette.textMuted,
+                    fontSize = scale.sp(15f),
+                    fontWeight = FontWeight.Bold
+                )
+            }
             if (allowClear && value != null) {
                 TvChip(
                     label = "清空",
@@ -358,6 +416,59 @@ fun TvDoubleStepper(
                 )
             }
         }
+        Row(
+            modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(4.5f)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val steps = buildList {
+                add(-coarseStep)
+                add(-fineStep)
+                if (microStep != null) add(-microStep)
+                if (microStep != null) add(microStep)
+                add(fineStep)
+                add(coarseStep)
+            }
+            steps.forEach { delta ->
+                val sign = if (delta > 0) "+" else "-"
+                TvStepperChip(
+                    label = "$sign${formatStep(kotlin.math.abs(delta))}",
+                    onClick = { adjust(delta) },
+                    accentColor = accentColor,
+                    modifier = androidx.compose.ui.Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvStepperChip(
+    label: String,
+    onClick: () -> Unit,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalGrowthPalette.current
+    val scale = LocalTvScale.current
+
+    TvFocusableSurface(
+        onClick = onClick,
+        modifier = modifier,
+        selected = false,
+        accentColor = accentColor,
+        containerColor = palette.surface.copy(alpha = 0.85f),
+        focusedContainerColor = palette.primaryContainer,
+        shape = RoundedCornerShape(scale.dp(9f)),
+        contentPadding = PaddingValues(horizontal = scale.dp(4f), vertical = scale.dp(6f))
+    ) { isFocused ->
+        Text(
+            text = label,
+            color = if (isFocused) palette.onPrimaryContainer else palette.textPrimary,
+            fontSize = scale.sp(10.5f),
+            fontWeight = if (isFocused) FontWeight.Bold else FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }
 
@@ -365,7 +476,7 @@ private fun formatStep(step: Double): String {
     return if (step == step.roundToInt().toDouble()) {
         step.roundToInt().toString()
     } else {
-        step.toString()
+        java.math.BigDecimal.valueOf(step).stripTrailingZeros().toPlainString()
     }
 }
 

@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 GrowthWallTheme(
-                    isDark = state.isDarkTheme,
+                    themeStyle = state.themeStyle,
                     viewportWidthDp = maxWidth.value,
                     viewportHeightDp = maxHeight.value,
                     sizeMode = state.tvSizeMode

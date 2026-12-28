@@ -17,14 +17,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.FormatListBulleted
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.People
-import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,12 +96,13 @@ fun GrowthWallRoot(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(tvScale.dp(14f))
             ) {
-                // Left TV Navigation Rail
+                // Left TV Navigation Rail (Material Design 3)
                 TvSidebar(
                     state = state,
                     onSelectProfile = viewModel::selectProfile,
                     onSelectNav = viewModel::selectNavSection,
-                    onAddProfile = { viewModel.openDialog(ActiveDialog.CreateProfile) }
+                    onAddProfile = { viewModel.openDialog(ActiveDialog.CreateProfile) },
+                    onCycleTheme = viewModel::cycleThemeStyle
                 )
 
                 // Right Main Stage
@@ -134,7 +137,7 @@ fun GrowthWallRoot(
                             state = state,
                             onSelectProfile = viewModel::selectProfile,
                             onOpenDialog = viewModel::openDialog,
-                            onToggleTheme = viewModel::toggleTheme,
+                            onSelectThemeStyle = viewModel::selectThemeStyle,
                             onSelectTvSizeMode = viewModel::setTvSizeMode,
                             onLoadDemo = viewModel::loadDemoFamily,
                             onExportBackup = { viewModel.exportBackupToAppFiles(context) }
@@ -144,20 +147,20 @@ fun GrowthWallRoot(
             }
         }
 
-        // Toast Banner
+        // M3 Snackbar / Toast Pill
         if (state.toastMessage != null) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = tvScale.dp(8f))
-                    .clip(RoundedCornerShape(tvScale.dp(10f)))
-                    .background(palette.surfaceFocused)
-                    .border(1.5.dp, palette.accentEmerald, RoundedCornerShape(tvScale.dp(10f)))
+                    .clip(CircleShape)
+                    .background(palette.primaryContainer)
+                    .border(1.5.dp, palette.primary, CircleShape)
                     .padding(horizontal = tvScale.dp(18f), vertical = tvScale.dp(8f))
             ) {
                 Text(
                     text = state.toastMessage,
-                    color = palette.textPrimary,
+                    color = palette.onPrimaryContainer,
                     fontSize = tvScale.sp(12.5f),
                     fontWeight = FontWeight.SemiBold
                 )
@@ -218,7 +221,8 @@ private fun TvSidebar(
     state: GrowthUiState,
     onSelectProfile: (Long) -> Unit,
     onSelectNav: (MainNavSection) -> Unit,
-    onAddProfile: () -> Unit
+    onAddProfile: () -> Unit,
+    onCycleTheme: () -> Unit
 ) {
     val palette = LocalGrowthPalette.current
     val tvScale = LocalTvScale.current
@@ -234,26 +238,26 @@ private fun TvSidebar(
         verticalArrangement = Arrangement.spacedBy(tvScale.dp(8f))
     ) {
         // Brand Header
-        Column(modifier = Modifier.padding(horizontal = tvScale.dp(4f), vertical = tvScale.dp(2f))) {
+        Column(modifier = Modifier.padding(horizontal = tvScale.dp(6f), vertical = tvScale.dp(2f))) {
             Text(
                 text = "成长墙",
-                color = palette.accentBlue,
+                color = palette.primary,
                 fontSize = tvScale.sp(18f),
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "GrowthWall TV",
+                text = "GrowthWall · M3",
                 color = palette.textMuted,
                 fontSize = tvScale.sp(10f),
                 fontWeight = FontWeight.Medium
             )
         }
 
-        // Main Navigation Tabs
+        // Main Navigation Tabs (M3 Navigation Rail pill indicators)
         val navItems: List<Pair<MainNavSection, ImageVector>> = listOf(
-            MainNavSection.CHART to Icons.Rounded.ShowChart,
-            MainNavSection.RECORDS to Icons.Rounded.FormatListBulleted,
-            MainNavSection.STANDARDS to Icons.Rounded.MenuBook,
+            MainNavSection.CHART to Icons.AutoMirrored.Rounded.ShowChart,
+            MainNavSection.RECORDS to Icons.AutoMirrored.Rounded.FormatListBulleted,
+            MainNavSection.STANDARDS to Icons.AutoMirrored.Rounded.MenuBook,
             MainNavSection.PROFILES to Icons.Rounded.People
         )
 
@@ -263,9 +267,11 @@ private fun TvSidebar(
                 TvFocusableSurface(
                     onClick = { onSelectNav(section) },
                     selected = isSelected,
-                    accentColor = palette.accentBlue,
-                    containerColor = palette.surfaceElevated.copy(alpha = 0.6f),
-                    contentPadding = PaddingValues(horizontal = tvScale.dp(10f), vertical = tvScale.dp(8f)),
+                    accentColor = palette.primary,
+                    containerColor = palette.surfaceElevated.copy(alpha = 0.45f),
+                    selectedContainerColor = palette.secondaryContainer,
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = tvScale.dp(12f), vertical = tvScale.dp(8f)),
                     modifier = Modifier.fillMaxWidth()
                 ) { isFocused ->
                     Row(
@@ -275,13 +281,21 @@ private fun TvSidebar(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isFocused || isSelected) palette.accentBlue else palette.textMuted,
+                            tint = when {
+                                isFocused -> palette.primary
+                                isSelected -> palette.onSecondaryContainer
+                                else -> palette.textMuted
+                            },
                             modifier = Modifier.size(tvScale.dp(16f))
                         )
                         Spacer(Modifier.width(tvScale.dp(8f)))
                         Text(
                             text = section.labelZh,
-                            color = if (isFocused || isSelected) palette.textPrimary else palette.textSecondary,
+                            color = when {
+                                isFocused -> palette.textPrimary
+                                isSelected -> palette.onSecondaryContainer
+                                else -> palette.textSecondary
+                            },
                             fontSize = tvScale.sp(12.5f),
                             fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1
@@ -303,7 +317,7 @@ private fun TvSidebar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = tvScale.dp(4f)),
+                .padding(horizontal = tvScale.dp(6f)),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -326,7 +340,9 @@ private fun TvSidebar(
                     onClick = { onSelectProfile(profile.id) },
                     selected = isSelected,
                     accentColor = color,
-                    containerColor = palette.surfaceElevated.copy(alpha = 0.55f),
+                    containerColor = palette.surfaceElevated.copy(alpha = 0.48f),
+                    selectedContainerColor = palette.primaryContainer.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(tvScale.dp(12f)),
                     contentPadding = PaddingValues(horizontal = tvScale.dp(8f), vertical = tvScale.dp(6f)),
                     modifier = Modifier.fillMaxWidth()
                 ) { isFocused ->
@@ -356,11 +372,21 @@ private fun TvSidebar(
             }
         }
 
+        // Quick M3 Theme Style Switcher Pill
+        TvActionButton(
+            text = "主题: ${state.themeStyle.labelZh}",
+            icon = Icons.Rounded.Palette,
+            onClick = onCycleTheme,
+            accentColor = palette.primary,
+            modifier = Modifier.fillMaxWidth()
+        )
+
         TvActionButton(
             text = "新建成员",
             icon = Icons.Rounded.Add,
             onClick = onAddProfile,
-            accentColor = palette.accentEmerald,
+            primary = true,
+            accentColor = palette.primary,
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -378,9 +404,9 @@ private fun WelcomeOnboardingStage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(tvScale.dp(20f)))
+            .clip(RoundedCornerShape(tvScale.dp(24f)))
             .background(palette.surface)
-            .border(1.dp, palette.border, RoundedCornerShape(tvScale.dp(20f)))
+            .border(1.dp, palette.border, RoundedCornerShape(tvScale.dp(24f)))
             .padding(tvScale.dp(36f)),
         contentAlignment = Alignment.Center
     ) {
@@ -390,7 +416,7 @@ private fun WelcomeOnboardingStage(
         ) {
             Text(
                 text = "成长墙 · GrowthWall",
-                color = palette.accentBlue,
+                color = palette.primary,
                 fontSize = tvScale.sp(34f),
                 fontWeight = FontWeight.ExtraBold
             )
@@ -401,7 +427,7 @@ private fun WelcomeOnboardingStage(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = "专为 65\"–100\" 电视大屏打造的家庭儿童生长曲线记录仪\n内置国家卫健委 (WS/T 423-2022 · WS/T 612-2018) 与世界卫生组织 (WHO) 双权威标准 · 纯本地离线无 GMS",
+                text = "专为 65\"–100\" 电视大屏打造的家庭儿童生长曲线记录仪\n内置国家卫健委 (WS/T 423-2022 · WS/T 612-2018) 与世界卫生组织 (WHO) 双权威标准 · Material Design 3 · 纯本地离线无 GMS",
                 color = palette.textMuted,
                 fontSize = tvScale.sp(12.5f),
                 lineHeight = tvScale.sp(20f)
@@ -413,20 +439,20 @@ private fun WelcomeOnboardingStage(
                     icon = Icons.Rounded.Add,
                     onClick = onCreateFirstProfile,
                     primary = true,
-                    accentColor = palette.accentBlue
+                    accentColor = palette.primary
                 )
                 TvActionButton(
                     text = "载入示例家庭数据体验",
                     icon = Icons.Rounded.AutoAwesome,
                     onClick = onLoadDemoFamily,
-                    primary = true,
-                    accentColor = palette.accentEmerald
+                    selected = true,
+                    accentColor = palette.primary
                 )
                 TvActionButton(
                     text = "先浏览 WHO / 卫健委标准表",
-                    icon = Icons.Rounded.MenuBook,
+                    icon = Icons.AutoMirrored.Rounded.MenuBook,
                     onClick = onBrowseStandards,
-                    accentColor = palette.accentViolet
+                    accentColor = palette.tertiary
                 )
             }
         }
